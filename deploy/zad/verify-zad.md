@@ -86,4 +86,4 @@ outway roept de eigen inway aan.
 - [ ] Announce: OIN `00000000000000002000` in de directory met `manager_address` op `:443`
 - [ ] Inway geregistreerd bij moza-fscctl
 - [ ] `beheertoegang.sh check` groen (controller-UI achter de `authorization-wall`, of niet gepubliceerd)
-- [ ] `gezondheidscontrole.sh apply` gedraaid; geen `TLS handshake error` meer in de logs
+- [x] `gezondheidscontrole.sh apply` gedraaid; geen `TLS handshake error` meer in de logs (1 december)

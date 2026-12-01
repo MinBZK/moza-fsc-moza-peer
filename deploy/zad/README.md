@@ -16,8 +16,9 @@ componenten op `v2.9.0`) en is aangemeld bij de directory. Env-sleutels, poorten
 de componenten komen overeen met `upsert-peer.sh` en `cert-manifest.md`; de env-wáárden geeft de
 API niet terug, die zijn niet vergeleken. Stap 1–7 zijn gedaan: de certs in moza-fsc-testnet, de componenten via de v2-API met dezelfde env als
 `upsert-peer.sh`. Draai `apply` niet opnieuw: de componenten bestaan al, en env wordt alleen bij het
-aanmaken toegepast. De certs zijn getekend uit `pki/peers/moza/`, met `O=MOZa`. Stap 9 en 10
-staan nog open.
+aanmaken toegepast. De certs zijn getekend uit `pki/peers/moza/`, met `O=MOZa`. Stap 9 is
+op 1 december gedaan (`gezondheidscontrole.sh apply`; daarna geen `TLS handshake error` meer in de
+logs). Stap 10 staat nog open.
 
 **Platformdiensten op `mfp-z64` (uitgelezen 1 december 2026).** Ingesteld in de ZAD-UI; dit is de
 stand, niet iets wat een script hier zet:
