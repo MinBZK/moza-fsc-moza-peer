@@ -17,6 +17,11 @@ zijn gedaan: de certs in moza-fsc-testnet, de componenten via de v2-API met deze
 aanmaken toegepast. De certs zijn getekend uit `pki/peers/moza/`, met `O=MOZa`. Stap 9 en 10
 staan nog open.
 
+> **De beheer-UI staat open (gemeten 1 december 2026).** `moza-fscctl` is gepubliceerd op het web
+> zonder muur: een anonieme aanvraag eindigt met 200 op `/directory`. Met `AUTHN_TYPE=none` kan
+> iedereen daar contracten tekenen en diensten publiceren. Draai stap 10 (`beheertoegang.sh apply`)
+> of haal de publicatie van `moza-fscctl` af tot dat gebeurd is.
+
 ## Inhoud
 
 | Bestand | Rol |
@@ -24,6 +29,8 @@ staan nog open.
 | `upsert-peer.sh` | `validate`/`plan`/`apply` tegen de ZAD v2 Operations Manager API — voor de eenmalige component-creatie (env/ports) en voor debugging. |
 | `cert-manifest.md` | Runbook: welk cert-bestand op welk `/etc/fsc/...`-pad, per component (bijlagen via UI of API). |
 | `postgres-init.sql` | Init-script voor `moza-fscpg` (schema's `manager` en `txlog`); bijlage op `/docker-entrypoint-initdb.d/10-schemas.sql`. |
+| `gezondheidscontrole.sh` | `plan`/`apply`: ZAD-dienst `health-check` op de zes componenten, op de monitoring-poort (stap 9). |
+| `beheertoegang.sh` | `plan`/`apply`/`check`: `keycloak` + `authorization-wall` op `moza-fscctl` en een anonieme toets van de UI (stap 10). |
 | `verify-zad.md` | Runbook: announce en vervolgstappen ná een geslaagde apply, + de acceptatiecriteria. |
 | `../../.github/workflows/deploy.yml` | Doorlopende image-tag-updates van de zes componenten (handmatig te starten). Niet de eenmalige creatie (die doet `upsert-peer.sh`). |
 
@@ -48,12 +55,16 @@ staan nog open.
 8. **`verify-zad.md`** — announce en de vervolgstappen.
 9. **Gezondheidscontrole** — de eerste poort van manager, inway, outway en txlog is een
    TLS-luisteraar; de standaard-TCP-probe van ZAD laat daar elke twee seconden een
-   `http: TLS handshake error ... EOF` achter. Zet de probe daarom op de `MONITORING_ADDRESS`-poort
-   (`8080` voor de manager, `8081` voor de rest) en gebruik voor liveness nooit `/health/ready`
-   (dan herstart een component dat alleen zijn txlog kwijt is).
-10. **Beheertoegang** — de beheer-UI van `moza-fscctl` staat op de publieke ingress en laat met
-    `AUTHN_TYPE=none` iedere bezoeker als beheerder binnen. Bind de ZAD-diensten `keycloak` +
-    `authorization-wall` aan dit component vóórdat het een publicatie op het web krijgt.
+   `http: TLS handshake error ... EOF` achter. `gezondheidscontrole.sh apply` zet de probe op de
+   `MONITORING_ADDRESS`-poort (`8080` voor de manager, `8081` voor de rest), met liveness op
+   `/health/live` en readiness op `/health/ready`. Liveness nooit op `/health/ready`: dan herstart
+   een component dat alleen zijn txlog kwijt is. Werkt op bestaande componenten, zonder hercreatie.
+10. **Beheertoegang** — de beheer-UI van `moza-fscctl` laat met `AUTHN_TYPE=none` iedere bezoeker
+    als beheerder binnen, en niets in ZAD houdt een publicatie op het web tegen.
+    **Regel: `moza-fscctl` krijgt geen publicatie op het web zolang `beheertoegang.sh check` niet
+    groen is.** `BEHEER_ROL=<rol> beheertoegang.sh apply` bindt `keycloak` + `authorization-wall`
+    en toetst daarna anoniem; zonder `BEHEER_ROL` komt iedere rijksaccount binnen. Daarna blijft
+    elke bezoeker `admin` voor OpenFSC zelf; de OIDC-modus van OpenFSC is de vervolgstap.
 
 ## Lessen uit de berichtenbox-peers
 

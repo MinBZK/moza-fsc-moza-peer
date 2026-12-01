@@ -114,12 +114,14 @@ MOZAOUTWAY_SVC="${DEPLOYMENT}-moza-fscoutway"          # egress-proxy; hierlangs
 MOZATXLOG_SVC="${DEPLOYMENT}-moza-fsctxlog"
 MOZAPG_SVC="${DEPLOYMENT}-moza-fscpg"                  # self-hosted Postgres, intern op :5432
 
-# Repo A's directory-deployment op ZAD (deployment "test" — zie upsert-directory.sh z'n defaults).
-# TODO(verifieer bij de echte apply): bevestig dat dit nog steeds de actieve directory-host is;
-# override met ZAD_DIRECTORY_MANAGER_HOST als de directory elders draait.
+# Directory-manager van moza-fsc-testnet op ZAD (project mft-tp9, deployment test). Bevestigd op
+# 26 november 2026: moza-fscmgr is via deze host aangemeld. Override met ZAD_DIRECTORY_MANAGER_HOST
+# als de directory ooit verhuist.
 DIRECTORY_MANAGER_HOST="${ZAD_DIRECTORY_MANAGER_HOST:-dirmgr-test-mft-tp9.${BASE_DOMAIN}}"
 
 # --- env-blobs (KEY=value, newline-sep, plain). TLS_*-paden = de bijlage-mounts (UI, ontwerp A). ---
+# MONITORING_ADDRESS (manager 8080, de rest 8081) bedient /health/live en /health/ready; daar wijst de
+# ZAD-probe heen, niet naar de TLS-poort (deploy/zad/gezondheidscontrole.sh).
 MOZAMGR_ENV="$(printf '%s\n' \
   "LOG_TYPE=live" "LOG_LEVEL=info" "AUDITLOG_TYPE=stdout" \
   "GROUP_ID=moza-fbs-test" \
@@ -158,8 +160,9 @@ MOZAMGR_ALIASES=""
 # De beheer-UI luistert op ports[0] en staat daarmee op de publieke ingress, terwijl AUTHN_TYPE=none
 # iedereen die het adres kent meteen als beheerder binnenlaat. De toegangscontrole hangt daarom aan de
 # ZAD-dienst `authorization-wall`: een oauth2-proxy vóór het component die om een rijksaccount vraagt.
-# Die binding is componentconfiguratie bij OM en staat niet in deze API-body — zie
-# deploy/zad/README.md (stap "Beheertoegang").
+# Die binding is componentconfiguratie bij OM en staat niet in deze API-body: deploy/zad/beheertoegang.sh
+# zet en toetst hem. moza-fscctl krijgt geen publicatie op het web zolang `beheertoegang.sh check`
+# niet groen is (deploy/zad/README.md, stap 10).
 # CSRF_PROTECTION_ENABLED hoort daarbij aan te staan: de muur houdt een onbekende bezoeker tegen, maar
 # niet een formulier op een andere site dat de browser van een ingelogd teamlid laat posten.
 MOZACTL_ENV="$(printf '%s\n' \
@@ -303,14 +306,25 @@ MOZAINWAY_BODY="$(component_body moza-fscinway "${INWAY_IMAGE}" '[8443]' "${MOZA
 MOZATXLOG_BODY="$(component_body moza-fsctxlog "${TXLOG_IMAGE}" '[8443]' "${MOZATXLOG_ENV}" '[]' "${MOZATXLOG_ALIASES}")"
 
 # ---- plan: toon alleen ----
+# De bodies dragen het Postgres-wachtwoord (POSTGRES_PASSWORD en elke DSN) en de CSRF-sleutel. Zijn
+# ZAD_PG_PASSWORD en ZAD_CSRF_AUTH_KEY geëxporteerd, dan zou plan ze in de terminal- of CI-log
+# zetten. mask() vervangt ze op structuur, niet op waarde: zo blijft ook een wachtwoord met tekens
+# die jq escapet (" of \) buiten beeld. De DSN-regex is greedy tot de laatste @ op de regel, zodat
+# een @ in het wachtwoord niets laat staan.
+mask() {
+  jq '.env_vars? |= (if . == null then . else
+        gsub("(?<k>POSTGRES_PASSWORD|CSRF_AUTH_KEY)=[^\n]*"; "\(.k)=***")
+        | gsub("://(?<u>[^:/\n]+):[^\n]*@"; "://\(.u):***@")
+      end)'
+}
 if [ "${MODE}" = plan ]; then
   echo "### deployment (:upsert-deployment)"; echo "${DEPLOY_BODY}"
-  echo "### component moza-fscpg (self-hosted Postgres + init-schema's)"; echo "${MOZAPG_BODY}"
-  echo "### component moza-fscmgr (manager -> moza-fscpg schema '${MGR_SCHEMA:-public}')"; echo "${MOZAMGR_BODY}"
-  echo "### component moza-fscctl (controller -> moza-fscpg schema '${CTL_SCHEMA:-public}')"; echo "${MOZACTL_BODY}"
-  echo "### component moza-fscoutway (outway)"; echo "${MOZAOUTWAY_BODY}"
-  echo "### component moza-fscinway (inway)"; echo "${MOZAINWAY_BODY}"
-  echo "### component moza-fsctxlog (txlog-api -> moza-fscpg schema '${TXLOG_SCHEMA:-public}')"; echo "${MOZATXLOG_BODY}"
+  echo "### component moza-fscpg (self-hosted Postgres + init-schema's)"; mask <<<"${MOZAPG_BODY}"
+  echo "### component moza-fscmgr (manager -> moza-fscpg schema '${MGR_SCHEMA:-public}')"; mask <<<"${MOZAMGR_BODY}"
+  echo "### component moza-fscctl (controller -> moza-fscpg schema '${CTL_SCHEMA:-public}')"; mask <<<"${MOZACTL_BODY}"
+  echo "### component moza-fscoutway (outway)"; mask <<<"${MOZAOUTWAY_BODY}"
+  echo "### component moza-fscinway (inway)"; mask <<<"${MOZAINWAY_BODY}"
+  echo "### component moza-fsctxlog (txlog-api -> moza-fscpg schema '${TXLOG_SCHEMA:-public}')"; mask <<<"${MOZATXLOG_BODY}"
   echo "Extern (mesh, :443): moza-fscmgr=${MOZAMGR_HOST_DISPLAY} moza-fscinway=${MOZAINWAY_HOST_DISPLAY}  (moza-fscoutway=${MOZAOUTWAY_HOST_DISPLAY} is egress-only — geen mesh-ingress)"
   echo "Intern (cluster-Service-DNS): ${MOZAMGR_SVC}:9443/:9444  ${MOZACTL_SVC}:9443/:9444  ${MOZAOUTWAY_SVC}:8443  ${MOZATXLOG_SVC}:8443  db=${MOZAPG_SVC}:5432  (moza-fscctl-UI: ${MOZACTL_HOST_DISPLAY}:443)"
   echo "Directory-manager (repo A, extern): ${DIRECTORY_MANAGER_HOST}"

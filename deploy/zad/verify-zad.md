@@ -78,4 +78,5 @@ Nog niet ingericht; dit volgt zodra bekend is welke diensten MOZa via FSC aanbie
 - [ ] Geen x509-fouten in de boot-logs
 - [ ] Announce: OIN `00000000000000002000` in de directory met `manager_address` op `:443`
 - [ ] Inway geregistreerd bij moza-fscctl
-- [ ] Controller-UI achter de `authorization-wall`
+- [ ] `beheertoegang.sh check` groen (controller-UI achter de `authorization-wall`, of niet gepubliceerd)
+- [ ] `gezondheidscontrole.sh apply` gedraaid; geen `TLS handshake error` meer in de logs
