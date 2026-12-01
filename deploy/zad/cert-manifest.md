@@ -15,7 +15,12 @@ Via de API (header `X-API-Key`, basis `https://zad.rijksapp.nl/api/v2/projects/m
   gebruiken (group-root, CRL, internal-root) upload je één keer; daarna koppel je het met
   `reference=<attachment_id>` in plaats van `file`.
 - `PUT /services/publish-on-web/config/component/<component>?rollout=false` met
-  `{"tls":"passthrough"}`, voor `moza-fscmgr` en `moza-fscinway`.
+  `{"tls":"passthrough"}` voor `moza-fscmgr`, `moza-fscinway` en `moza-fscoutway`. Ook de outway
+  moet passthrough: hij draait zelf TLS op 8443, en `standard` stuurt daar platte HTTP heen. Niet voor `moza-fscctl` zolang `beheertoegang.sh check` niet groen is.
+- `cross-domain-access` (projectlaag) voor de upstream van de inway, nu de NMC-API: outbound-regels
+  `{"name":"nmc-api-<deployment>","from":{"component":"moza-fscinway"},"to":{"project":"nt-8bl",
+  "deployment":"<pentest|stable>","component":"nmcapi","port":8080}}`. Kan ook in de UI;
+  `zadctl -o json project describe` toont wat er staat.
 - `POST /:refresh` rolt alles uit wat met `rollout=false` is opgeslagen; `GET /pending-rollout`
   telt wat nog openstaat.
 

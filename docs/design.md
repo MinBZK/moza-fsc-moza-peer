@@ -98,8 +98,10 @@ moza                                   centrale kern (directory, moza-fsc-testne
   sleutels staan niet in deze repo.
 - **Secrets** — `ZAD_API_KEY` (GitHub-secret + lokaal), `ZAD_PG_PASSWORD` en `ZAD_CSRF_AUTH_KEY`
   moeten er zijn vóór de eerste `apply`.
-- **Diensten en contracten** — welke MOZa-diensten de inway aanbiedt en welke de outway afneemt.
-- **Bereikbaarheid van de outway** — ZAD isoleert deployments; een afnemende applicatie in een
-  ander project vraagt een publicatie op het web of een `cross-domain-access`-uitzondering.
+- **Diensten en contracten** — de eerste dienst op de inway wordt de NMC-API (`nt-8bl`, bereikbaar
+  via `cross-domain-access`), met een zelfreferentieel contract zodat de eigen outway hem afneemt.
+- **Bereikbaarheid van de outway** — staat bewust op het web (passthrough) zodat een client
+  buiten het cluster via de outway de inway kan aanroepen. Kan eraf zodra afnemers via
+  `cross-domain-access` binnenkomen.
 - **OIN-registratie** — `00000000000000002000` is een test-OIN; controleer dat hij in de
   testfederatie niet al door een andere peer geclaimd wordt.

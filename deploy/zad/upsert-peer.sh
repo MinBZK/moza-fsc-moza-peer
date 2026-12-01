@@ -325,7 +325,7 @@ if [ "${MODE}" = plan ]; then
   echo "### component moza-fscoutway (outway)"; mask <<<"${MOZAOUTWAY_BODY}"
   echo "### component moza-fscinway (inway)"; mask <<<"${MOZAINWAY_BODY}"
   echo "### component moza-fsctxlog (txlog-api -> moza-fscpg schema '${TXLOG_SCHEMA:-public}')"; mask <<<"${MOZATXLOG_BODY}"
-  echo "Extern (mesh, :443): moza-fscmgr=${MOZAMGR_HOST_DISPLAY} moza-fscinway=${MOZAINWAY_HOST_DISPLAY}  (moza-fscoutway=${MOZAOUTWAY_HOST_DISPLAY} is egress-only — geen mesh-ingress)"
+  echo "Extern (mesh, :443): moza-fscmgr=${MOZAMGR_HOST_DISPLAY} moza-fscinway=${MOZAINWAY_HOST_DISPLAY}  (moza-fscoutway=${MOZAOUTWAY_HOST_DISPLAY}: geen mesh-ingress, wel web-publicatie passthrough voor afnemers)"
   echo "Intern (cluster-Service-DNS): ${MOZAMGR_SVC}:9443/:9444  ${MOZACTL_SVC}:9443/:9444  ${MOZAOUTWAY_SVC}:8443  ${MOZATXLOG_SVC}:8443  db=${MOZAPG_SVC}:5432  (moza-fscctl-UI: ${MOZACTL_HOST_DISPLAY}:443)"
   echo "Directory-manager (repo A, extern): ${DIRECTORY_MANAGER_HOST}"
   exit 0
@@ -412,7 +412,9 @@ fi
 
 echo "Klaar. Nog handmatig (UI):"
 echo "  - moza-fscpg: init-script als bijlage op /docker-entrypoint-initdb.d/10-schemas.sql (zie postgres-init.sql)."
-echo "  - FSC-componenten: cert-bijlagen op /etc/fsc/... + Publicatie op het web modus 2 op moza-fscmgr en moza-fscinway (mesh :443; de outway moza-fscoutway is egress-only — geen web-publicatie/inbound ingress)."
+echo "  - FSC-componenten: cert-bijlagen op /etc/fsc/... + Publicatie op het web: passthrough op moza-fscmgr en moza-fscinway (mesh :443) en op moza-fscoutway (afnemers; niet standard, de outway draait zelf TLS). moza-fscctl pas na beheertoegang.sh check."
+echo "  - cross-domain-access: moza-fscinway naar de upstream van zijn diensten (nu de NMC-API in nt-8bl)."
+echo "  - moza-fscpg: persistent volume op /var/lib/postgresql/data."
 echo "  - DB-migraties: manager/controller/txlog migreren automatisch bij boot via hun migrate-wrapper-image (geen handmatige stap)."
-echo "Extern (mesh, :443): moza-fscmgr=${MOZAMGR_HOST_DISPLAY} moza-fscinway=${MOZAINWAY_HOST_DISPLAY}  (moza-fscoutway=${MOZAOUTWAY_HOST_DISPLAY} is egress-only — geen mesh-ingress)"
+echo "Extern (mesh, :443): moza-fscmgr=${MOZAMGR_HOST_DISPLAY} moza-fscinway=${MOZAINWAY_HOST_DISPLAY}  (moza-fscoutway=${MOZAOUTWAY_HOST_DISPLAY}: geen mesh-ingress, wel web-publicatie passthrough voor afnemers)"
 echo "Intern (cluster-Service-DNS): ${MOZAMGR_SVC}:9443/:9444  ${MOZACTL_SVC}:9443/:9444  ${MOZAOUTWAY_SVC}:8443  ${MOZATXLOG_SVC}:8443  db=${MOZAPG_SVC}:5432"

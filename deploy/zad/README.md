@@ -17,6 +17,39 @@ zijn gedaan: de certs in moza-fsc-testnet, de componenten via de v2-API met deze
 aanmaken toegepast. De certs zijn getekend uit `pki/peers/moza/`, met `O=MOZa`. Stap 9 en 10
 staan nog open.
 
+**Platformdiensten op `mfp-z64` (uitgelezen 1 december 2026).** Ingesteld in de ZAD-UI; dit is de
+stand, niet iets wat een script hier zet:
+
+| Dienst | Component | Instelling |
+|--------|-----------|------------|
+| `publish-on-web` | `moza-fscmgr` | `tls: passthrough` — mesh, `:443` |
+| `publish-on-web` | `moza-fscinway` | `tls: passthrough` — mesh, `:443` |
+| `publish-on-web` | `moza-fscoutway` | `tls: passthrough` — bewust, zie hieronder (sinds 1 december; eerst `standard`) |
+| `publish-on-web` | `moza-fscctl` | `tls: standard` — beheer-UI, zie de waarschuwing hieronder |
+| `cross-domain-access` | `moza-fscinway` → `nt-8bl` | outbound naar `nmcapi:8080` in deployments `pentest` en `stable` (NMC) |
+| `persistent-storage` | `moza-fscpg` | volume `data`, 100Mi op `/var/lib/postgresql/data` |
+| `attachments` | alle zes | cert-bijlagen en het Postgres-init-script, zie `cert-manifest.md` |
+
+De **outway staat bewust op het web**: zo kan een client buiten het cluster de keten
+outway → inway → NMC-API aanroepen. Iedereen die de outway bereikt én een geldige
+`Fsc-Grant-Hash` heeft, neemt daarmee af namens MOZa. Zodra afnemers via `cross-domain-access`
+binnenkomen, kan de publicatie eraf.
+
+De publicatie van de outway moet **`passthrough`** zijn, niet `standard`. De outway draait zelf
+TLS op 8443 (`LISTEN_HTTPS=true`, intern cert). Met `standard` maakt de ingress de TLS af en stuurt
+platte HTTP naar die poort, en de outway antwoordt met 400 `Client sent an HTTP request to an HTTPS
+server`. Met passthrough ziet de client het interne cert (SAN bevat de externe host), dus hij
+vertrouwt `internal/moza/ca/root.pem`:
+
+```bash
+curl --cacert internal/moza/ca/root.pem -H "Fsc-Grant-Hash: <hash>" \
+  https://moza-fscoutway-fsc-moza-mfp-z64.rig.prd1.gn2.quattro.rijksapps.nl/<pad>
+```
+
+De **inway** bereikt de NMC-API (`nt-8bl`) via `cross-domain-access`: ZAD isoleert projecten en
+deployments onderling, en dit is de gerichte uitzondering. Die upstream wordt de `endpoint_url`
+van de dienst op de inway (zie `verify-zad.md`, Vervolg).
+
 > **De beheer-UI staat open (gemeten 1 december 2026).** `moza-fscctl` is gepubliceerd op het web
 > zonder muur: een anonieme aanvraag eindigt met 200 op `/directory`. Met `AUTHN_TYPE=none` kan
 > iedereen daar contracten tekenen en diensten publiceren. Draai stap 10 (`beheertoegang.sh apply`)
@@ -49,9 +82,10 @@ staan nog open.
 6. **`upsert-peer.sh apply`** (vereist `ZAD_API_KEY`, `ZAD_PG_PASSWORD`, `ZAD_CSRF_AUTH_KEY`) —
    upsert het deployment + de zes componenten, pollt de resulterende tasks.
 7. **Bijlagen en publicatie** (zie `cert-manifest.md`) — cert-bijlagen, het Postgres-init-script,
-   een persistent volume voor `moza-fscpg` en "Publicatie op het web" (passthrough-TLS op
-   `moza-fscmgr` en `moza-fscinway`). Kan in de UI of via de v2-API; de calls staan in
-   `cert-manifest.md`.
+   een persistent volume voor `moza-fscpg`, "Publicatie op het web" (passthrough-TLS op
+   `moza-fscmgr`, `moza-fscinway` en `moza-fscoutway`) en `cross-domain-access` van de
+   inway naar de upstream. Kan in de UI of via de v2-API; de calls staan in `cert-manifest.md`.
+   `moza-fscctl` krijgt pas een publicatie als stap 10 groen is.
 8. **`verify-zad.md`** — announce en de vervolgstappen.
 9. **Gezondheidscontrole** — de eerste poort van manager, inway, outway en txlog is een
    TLS-luisteraar; de standaard-TCP-probe van ZAD laat daar elke twee seconden een
