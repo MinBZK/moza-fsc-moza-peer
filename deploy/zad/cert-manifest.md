@@ -14,6 +14,8 @@ Via de API (header `X-API-Key`, basis `https://zad.rijksapp.nl/api/v2/projects/m
   `attachment_id`, `file`, `provide-as=file` en `path`. Een bestand dat meer componenten
   gebruiken (group-root, CRL, internal-root) upload je één keer; daarna koppel je het met
   `reference=<attachment_id>` in plaats van `file`.
+- Bijlage-id's op ZAD volgen het patroon `moza-<endpoint>-<group|internal>-<cert|key>`, plus de
+  gedeelde `moza-group-root`, `moza-group-crl`, `moza-internal-root` en `fsc-init-db` (Postgres).
 - `PUT /services/publish-on-web/config/component/<component>?rollout=false` met
   `{"tls":"passthrough"}` voor `moza-fscmgr`, `moza-fscinway` en `moza-fscoutway`. Ook de outway
   moet passthrough: hij draait zelf TLS op 8443, en `standard` stuurt daar platte HTTP heen. Niet voor `moza-fscctl` zolang `beheertoegang.sh check` niet groen is.
@@ -56,6 +58,7 @@ Via de API (header `X-API-Key`, basis `https://zad.rijksapp.nl/api/v2/projects/m
 | Bijlage-pad (`/etc/fsc/...`) | Bronbestand (`pki/...`) | Env-var op moza-fscmgr |
 |-------------------------------|-------------------------------------------|--------------------|
 | `ca/root.pem` | `ca/root.pem` | `TLS_GROUP_ROOT_CERT` |
+| `ca/intermediate.crl` | `ca/intermediate.crl` | — (staat klaar; `DISABLE_CRL_CHECKS=true` leest hem niet) |
 | `out/moza/manager/cert.pem` | `out/moza/manager/cert.pem` | `TLS_GROUP_CERT`, `TLS_GROUP_TOKEN_CERT`, `TLS_GROUP_CONTRACT_CERT` |
 | `out/moza/manager/key.pem` | `out/moza/manager/key.pem` | `TLS_GROUP_KEY`, `TLS_GROUP_TOKEN_KEY`, `TLS_GROUP_CONTRACT_KEY` |
 | `internal/moza/ca/root.pem` | `internal/moza/ca/root.pem` | `TLS_ROOT_CERT`, `TLS_INTERNAL_UNAUTHENTICATED_ROOT_CERT` |
@@ -78,6 +81,7 @@ de eigen manager op de internal-PKI) — vandaar geen `out/moza/controller/*`-ri
 | Bijlage-pad (`/etc/fsc/...`) | Bronbestand (`pki/...`) | Env-var op moza-fscoutway |
 |-------------------------------|-------------------------------------------|--------------------|
 | `ca/root.pem` | `ca/root.pem` | `TLS_GROUP_ROOT_CERT` |
+| `ca/intermediate.crl` | `ca/intermediate.crl` | — (staat klaar; `DISABLE_CRL_CHECKS=true` leest hem niet) |
 | `out/moza/outway/cert.pem` | `out/moza/outway/cert.pem` | `TLS_GROUP_CERT` |
 | `out/moza/outway/key.pem` | `out/moza/outway/key.pem` | `TLS_GROUP_KEY` |
 | `internal/moza/ca/root.pem` | `internal/moza/ca/root.pem` | `TLS_ROOT_CERT` |
@@ -104,6 +108,7 @@ INTERNAL-cert voor de edges naar controller/manager/txlog.
 | Bijlage-pad (`/etc/fsc/...`) | Bronbestand (`pki/...`) | Env-var op moza-fscinway |
 |-------------------------------|-------------------------------------------|--------------------|
 | `ca/root.pem` | `ca/root.pem` | `TLS_GROUP_ROOT_CERT` |
+| `ca/intermediate.crl` | `ca/intermediate.crl` | — (staat klaar; `DISABLE_CRL_CHECKS=true` leest hem niet) |
 | `out/moza/inway/cert.pem` | `out/moza/inway/cert.pem` | `TLS_GROUP_CERT` |
 | `out/moza/inway/key.pem` | `out/moza/inway/key.pem` | `TLS_GROUP_KEY` |
 | `internal/moza/ca/root.pem` | `internal/moza/ca/root.pem` | `TLS_ROOT_CERT` |

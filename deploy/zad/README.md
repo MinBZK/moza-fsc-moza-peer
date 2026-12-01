@@ -11,8 +11,10 @@ om diensten aan te bieden, de outway om diensten af te nemen. Bouwt voort op `pk
 > testnet uit; zie `pki/README.md`. Draai voor ZAD hier niet `pki/init-ca.sh` of `pki/issue.sh`,
 > en zet de CA-sleutel van het testnet niet in deze repo.
 
-**Stand (26 november 2026).** De peer draait op ZAD en is aangemeld bij de directory. Stap 1–7
-zijn gedaan: de certs in moza-fsc-testnet, de componenten via de v2-API met dezelfde env als
+**Stand (gecontroleerd 1 december 2026).** De peer draait op ZAD (deployment `Healthy`, alle zes
+componenten op `v2.9.0`) en is aangemeld bij de directory. Env-sleutels, poorten en cert-paden van
+de componenten komen overeen met `upsert-peer.sh` en `cert-manifest.md`; de env-wáárden geeft de
+API niet terug, die zijn niet vergeleken. Stap 1–7 zijn gedaan: de certs in moza-fsc-testnet, de componenten via de v2-API met dezelfde env als
 `upsert-peer.sh`. Draai `apply` niet opnieuw: de componenten bestaan al, en env wordt alleen bij het
 aanmaken toegepast. De certs zijn getekend uit `pki/peers/moza/`, met `O=MOZa`. Stap 9 en 10
 staan nog open.
